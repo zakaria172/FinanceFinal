@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment (TRÈS IMPORTANT - Économise 100+ MB)
+.venv/
+venv/
+ENV/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# pytest
+.pytest_cache/
+
+# Logs (peuvent être lourds)
+*.log
+logs/
+debug*.log
+error*.log
+server*.log
+pipeline*.log
+
+# Bases de données (contiennent des données de test)
+*.db
+*.sqlite
+*.sqlite3
+sql_app.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Data files (souvent très lourds)
+data/raw/*.xlsx
+data/raw/*.csv
+data/processed/*.csv
+# Garder seulement les exemples
+!data/raw/sample.csv
+!data/processed/sample_features.csv
+
+# Models (peuvent être très lourds - 10-50 MB chacun)
+models/*.joblib
+models/*.pkl
+# Garder seulement les chemins d'exemple
+!models/README.md
+
+# Fichiers temporaires
+*.tmp
+*.bak
+*.swp
+test_result.txt
+error_check.txt
+pip_list.txt
+
+# Coverage reports
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover

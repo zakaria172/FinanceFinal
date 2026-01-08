@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinPredict Dashboard - Analyse Financière</title>
+    <link rel="stylesheet" href="style.css?v=6">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="chat.css?v=7">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="auth.js"></script>
+    <script>checkAuth();</script>
+</head>
+
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <span class="logo-text">FinPredict<span class="logo-dot">.</span></span>
+            </div>
+
+            <!-- Ticker Selection Dropdown -->
+            <div class="ticker-selection-container">
+                <label class="selection-label">Instrument Financier</label>
+                <div class="custom-dropdown" id="ticker-dropdown">
+                    <div class="dropdown-selected" id="dropdown-btn">
+                        <span id="selected-ticker-display">Sélectionnez une action</span>
+                        <i data-lucide="chevron-down" class="dropdown-arrow"></i>
+                    </div>
+                    <div class="dropdown-menu" id="dropdown-menu">
+                        <div class="dropdown-search">
+                            <i data-lucide="search" class="search-icon-small"></i>
+                            <input type="text" id="ticker-search" placeholder="Rechercher..."
+                                class="dropdown-search-input">
+                        </div>
+                        <ul id="ticker-list" class="dropdown-options">
+                            <!-- Tickers populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="main-header animate-delay-1">
+                <div class="header-info">
+                    <div class="header-title-section">
+                        <img src="bourse-logo.png" alt="Bourse de Casablanca" class="bourse-logo">
+                        <div>
+                            <h1 id="selected-instrument">Sélectionnez une action</h1>
+                            <p id="selected-ticker" class="ticker-badge">-</p>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <div class="last-updated">
+                        Dernière mise à jour: <span id="last-date">-</span>
+                    </div>
+                    <button onclick="logout()"
+                        style="padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--glass-border); background: white; cursor: pointer; color: var(--danger); font-weight: 600;">
+                        <i data-lucide="log-out" style="width: 16px; height: 16px; vertical-align: middle;"></i>
+                        Déconnexion
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stats Grid -->
+            <section class="stats-grid animate-delay-2">
+                <div class="stat-card glass">
+                    <div class="stat-icon"><i data-lucide="trending-up"></i></div>
+                    <div class="stat-info">
+                        <h3>Prix de Clôture</h3>
+                        <p id="close-price" class="stat-value">-</p>
+                    </div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-icon"><i data-lucide="activity"></i></div>
+                    <div class="stat-info">
+                        <h3>Volume</h3>
+                        <p id="volume-val" class="stat-value">-</p>
+                    </div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-icon"><i data-lucide="bar-chart-3"></i></div>
+                    <div class="stat-info">
+                        <h3>Rendement (1j)</h3>
+                        <p id="return-1d" class="stat-value">-</p>
+                    </div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-icon"><i data-lucide="alert-triangle"></i></div>
+                    <div class="stat-info">
+                        <h3>Volatilité (5j)</h3>
+                        <p id="volatility-5" class="stat-value">-</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-section animate-delay-3">
+                <div class="chart-container glass">
+                    <div class="chart-header">
+                        <h2>Évolution du Prix & Moyennes Mobiles</h2>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Details Section -->
+            <section class="details-grid animate-delay-4">
+                <div class="details-card glass">
+                    <h3>Indicateurs Techniques</h3>
+                    <div class="indicator-group">
+                        <div class="indicator">
+                            <span>SMA (5 jours)</span>
+                            <span id="sma-5">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span>SMA (10 jours)</span>
+                            <span id="sma-10">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span>SMA (20 jours)</span>
+                            <span id="sma-20">-</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="details-card glass">
+                    <h3>Volatilité & Risque</h3>
+                    <div class="indicator-group">
+                        <div class="indicator">
+                            <span>Volatilité (10j)</span>
+                            <span id="vol-10">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span>Volatilité (20j)</span>
+                            <span id="vol-20">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span>Log Rendement</span>
+                            <span id="log-ret">-</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="details-grid animate-delay-4" id="simulation-card" style="margin-top: 1rem;">
+                <div class="details-card glass"
+                    style="grid-column: span 2; background: linear-gradient(145deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.1) 100%); border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <h3>🚀 Simulation d'Investissement Personnalisée</h3>
+
+                    <div class="simulation-inputs"
+                        style="display: flex; gap: 1rem; margin-bottom: 2rem; align-items: flex-end; flex-wrap: wrap;">
+                        <div class="input-field" style="flex: 1; min-width: 200px;">
+                            <label
+                                style="display: block; font-size: 0.8rem; margin-bottom: 0.5rem; opacity: 0.8;">Action /
+                                Titre</label>
+                            <select id="sim-ticker-select" class="glass-input"
+                                style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.2); color: white;">
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+                        <div class="input-field" style="flex: 1; min-width: 150px;">
+                            <label
+                                style="display: block; font-size: 0.8rem; margin-bottom: 0.5rem; opacity: 0.8;">Montant
+                                à investir (MAD)</label>
+                            <input type="number" id="sim-amount-input" placeholder="Montant" class="glass-input"
+                                style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.2); color: white;">
+                        </div>
+                        <div class="input-field" style="flex: 1;">
+                            <label
+                                style="display: block; font-size: 0.8rem; margin-bottom: 0.5rem; opacity: 0.8;">Horizon
+                                (Jours)</label>
+                            <input type="number" id="sim-days-input" value="30" class="glass-input"
+                                style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.2); color: white;">
+                        </div>
+                        <button id="run-sim-btn"
+                            style="padding: 0.6rem 1.5rem; background: var(--success); border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; height: fit-content;">Simuler</button>
+                    </div>
+
+                    <div class="indicator-group" style="grid-template-columns: repeat(3, 1fr); display: grid;">
+                        <div class="indicator">
+                            <span>ROI Prévu</span>
+                            <span id="sim-roi" class="text-success">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span>Capital Final Estimé</span>
+                            <span id="sim-final">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span>Gain/Perte Potentiel</span>
+                            <span id="sim-profit">-</span>
+                        </div>
+                    </div>
+
+                    <div id="sim-interpretation-container"
+                        style="margin-top: 1.5rem; padding: 1.2rem; border-radius: 12px; background: rgba(0,0,0,0.02); border-left: 4px solid var(--success);"
+                        hidden>
+                        <!-- Recommendation Header -->
+                        <div id="sim-decision-box"
+                            style="margin-bottom: 1.2rem; padding: 1rem; border-radius: 10px; text-align: center; background: rgba(0, 0, 0, 0.05); border: 1px solid rgba(0, 0, 0, 0.1);">
+                            <span
+                                style="display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin-bottom: 0.3rem;">Décision
+                                d'Investissement Prédite</span>
+                            <span id="sim-recommendation-text"
+                                style="font-size: 1.8rem; font-weight: 800; font-family: 'Orbitron', sans-serif;">---</span>
+                        </div>
+
+                        <!-- Explanation -->
+                        <div
+                            style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.2rem; padding: 0.5rem;">
+                            <i data-lucide="info"
+                                style="width: 24px; height: 24px; color: var(--success); flex-shrink: 0;"></i>
+                            <div>
+                                <strong
+                                    style="display: block; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Analyse
+                                    & Explication :</strong>
+                                <p id="sim-interpretation"
+                                    style="font-size: 1rem; line-height: 1.6; color: var(--text-primary); margin: 0; font-weight: 500;">
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Price Prediction -->
+                        <div
+                            style="background: rgba(0, 0, 0, 0.03); padding: 0.8rem; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.05); display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <span style="font-size: 0.85rem; color: var(--text-secondary);">Cible de Prix (24h) :</span>
+                            <span id="sim-predicted-price"
+                                style="font-family: 'Orbitron', sans-serif; font-weight: bold; color: var(--text-primary); font-size: 1.1rem;">-
+                                MAD</span>
+                        </div>
+
+                        <!-- Save Button -->
+                        <button id="save-simulation-btn" class="btn btn-primary"
+                            style="width: 100%; justify-content: center; background: linear-gradient(135deg, #3b82f6, #2563eb); border: none; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);">
+                            <i data-lucide="save" style="width: 18px; height: 18px; margin-right: 0.5rem;"></i>
+                            Sauvegarder dans mon Portfolio
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Simulation History -->
+                <div class="card" style="margin-top: 2rem;">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+                        <h3 style="margin: 0; font-size: 1.25rem;">📜 Historique des Simulations</h3>
+                        <button id="refresh-history-btn"
+                            style="background: none; border: none; color: #94a3b8; cursor: pointer;">
+                            <i data-lucide="refresh-cw" style="width: 18px; height: 18px;"></i>
+                        </button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; min-width: 600px;">
+                            <thead>
+                                <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <th style="padding: 1rem; color: #94a3b8; font-weight: 500; font-size: 0.85rem;">
+                                        Date</th>
+                                    <th style="padding: 1rem; color: #94a3b8; font-weight: 500; font-size: 0.85rem;">
+                                        Ticker</th>
+                                    <th style="padding: 1rem; color: #94a3b8; font-weight: 500; font-size: 0.85rem;">
+                                        Montant</th>
+                                    <th style="padding: 1rem; color: #94a3b8; font-weight: 500; font-size: 0.85rem;">ROI
+                                    </th>
+                                    <th style="padding: 1rem; color: #94a3b8; font-weight: 500; font-size: 0.85rem;">
+                                        Résultat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="simulation-history-body">
+                                <!-- Populated by JS -->
+                                <tr>
+                                    <td colspan="5" style="padding: 2rem; text-align: center; color: #64748b;">Aucune
+                                        simulation enregistrée.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+
+    <!-- Chatbot Floating Button -->
+    <div id="chat-widget-btn" class="chat-widget-btn">
+        <i data-lucide="circle-dollar-sign" style="color: #FFD700; width: 32px; height: 32px;"></i>
+    </div>
+
+    <!-- Chatbot Window -->
+    <div id="chat-window" class="chat-window hidden">
+        <div class="chat-header">
+            <div class="chat-title">
+                <i data-lucide="circle-dollar-sign" style="color: #FFD700; width: 24px; height: 24px;"></i>
+                <span style="margin-left: 8px;">FinBot - Assistant BVC</span>
+            </div>
+            <button id="close-chat" class="close-chat-btn"><i data-lucide="x"></i></button>
+        </div>
+        <div id="chat-messages" class="chat-messages">
+            <div class="message bot-message">
+                Bonjour! Je suis FinBot 🤖. Posez-moi vos questions sur la Bourse de Casablanca.
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Posez votre question...">
+            <button id="send-chat-btn"><i class="icon-[lucide-send]"></i></button>
+        </div>
+    </div>
+
+    <!-- Capital Modal -->
+    <div id="capital-modal" class="modal-overlay">
+        <div class="modal-content glass">
+            <h2>Bienvenue investisseur ! 👋</h2>
+            <p>Pour personnaliser vos simulations, quel est votre capital de départ ?</p>
+
+            <div class="input-group" style="margin: 1.5rem 0; text-align: left;">
+                <label
+                    style="display: block; font-size: 0.9rem; margin-bottom: 0.5rem; color: #334155; font-weight: 600;">Capital
+                    Initial (MAD)</label>
+                <input type="number" id="initial-capital-input" placeholder="Ex: 100000"
+                    style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f1f5f9; color: #0f172a; font-size: 1.1rem; margin-bottom: 1rem;">
+
+                <label
+                    style="display: block; font-size: 0.9rem; margin-bottom: 0.5rem; color: #334155; font-weight: 600;">Action
+                    à surveiller</label>
+                <select id="modal-ticker-select"
+                    style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f1f5f9; color: #0f172a; font-size: 1rem; margin-bottom: 1rem;">
+                    <!-- Populated by JS -->
+                </select>
+
+                <label
+                    style="display: block; font-size: 0.9rem; margin-bottom: 0.5rem; color: #334155; font-weight: 600;">Horizon
+                    de temps (Jours)</label>
+                <input type="number" id="modal-days-input" value="30" placeholder="Jours"
+                    style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f1f5f9; color: #0f172a; font-size: 1.1rem;">
+            </div>
+
+            <button onclick="submitCapital()"
+                style="width: 100%; padding: 1rem; background-color: #2563eb !important; border: none; border-radius: 8px; color: white !important; font-weight: bold; font-size: 1rem; cursor: pointer; transition: all 0.2s; margin-top: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.2);">
+                Commencer l'aventure
+            </button>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
